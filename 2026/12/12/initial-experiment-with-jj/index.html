@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  
+  
+  
+  <title>Initial experimentation with jj</title>
+  <meta name="description" content="Jujutsu, jj for short, is a new tool in the space of version control systems (VCS) that builds on top of the very well-established git. At my day job, a colleague and I have been running a small experiment using jj to see whether it fits our usual workflows.">
+  
+
+  <link rel="stylesheet" href="/assets/main.css">
+  <link rel="canonical" href="https://thinkingeek.com/2026/12/12/initial-experiment-with-jj/">
+  
+  
+  <link rel="alternate" type="application/rss+xml" title="Think In Geek" href="https://thinkingeek.com/feed.xml">
+
+  
+
+  
+  <meta property="og:title" content="Initial experimentation with jj">
+  <meta property="og:site_name" content="Think In Geek">
+  <meta property="og:url" content="https://thinkingeek.com/2026/12/12/initial-experiment-with-jj/">
+  <meta property="og:description" content="Jujutsu, jj for short, is a new tool in the space of version control systems (VCS) that builds on top of the very well-established git. At my day job, a colleague and I have been running a small experiment using jj to see whether it fits our usual workflows.">
+  
+  
+  <meta name="twitter:card" content="summary">
+  
+  <meta name="twitter:title" content="Initial experimentation with jj">
+  <meta name="twitter:description" content="Jujutsu, jj for short, is a new tool in the space of version control systems (VCS) that builds on top of the very well-established git. At my day job, a colleague and I have been running a small ex...">
+  
+  
+
+  <link rel="stylesheet" href="/assets/fonts/fonts.css">
+
+  
+
+</head>
+
+
+  <body>
+
+    <header class="site-header">
+
+  <div class="wrapper">
+
+      <span class="site-title"><a href="/">Think In Geek</a> | </span>
+      <span class="site-slogan">In geek we trust</span>
+
+    <nav class="site-nav"><a class="page-link" href="/series/">Series</a><a class="page-link" href="/author/brafales/">Posts by Bernat Ràfales</a><a class="page-link" href="/archives/">Archives</a></nav>
+
+  </div>
+
+</header>
+
+
+    <main class="page-content" aria-label="Content">
+      <div class="wrapper">
+        <article class="post" itemscope itemtype="http://schema.org/BlogPosting">
+
+  <header class="post-header">
+    
+      <h1 class="post-title" itemprop="name headline">Initial experimentation with jj</h1>
+    
+    <p class="post-meta"><time datetime="2026-12-12T10:13:00+00:00" itemprop="datePublished">Dec 12, 2026</time> • <span itemprop="author" itemscope itemtype="http://schema.org/Person"><span itemprop="name">Roger Ferrer Ibáñez</span></span> • <a href="/categories/jj/">jj</a>, <a href="/categories/git/">git</a>, <a href="/categories/merge/">merge</a>, <a href="/categories/conflicts/">conflicts</a></p>
+  </header>
+
+  <div class="post-content" itemprop="articleBody">
+    <p>Jujutsu, <code class="language-plaintext highlighter-rouge">jj</code> for short, is a new tool in the space of version control systems
+(VCS) that builds on top of the very well-established <code class="language-plaintext highlighter-rouge">git</code>. At my day job, a
+colleague and I have been running a small experiment using <code class="language-plaintext highlighter-rouge">jj</code> to see whether
+it fits our usual workflows.</p>
+
+<!--more-->
+
+<h1>Git is good</h1>
+
+<p><code class="language-plaintext highlighter-rouge">git</code> as a VCS is a powerful tool. I don’t consider myself a power user of git,
+after all, I only use a reduced set of its functionality, but when you drive a
+tool daily, you quickly identify the rough edges.</p>
+
+<p>In recent years, a number of welcome usability improvements have occurred; the
+more semantically meaningful replacements for the swiss-army knife <code class="language-plaintext highlighter-rouge">git
+checkout</code>, <code class="language-plaintext highlighter-rouge">git switch</code> and <code class="language-plaintext highlighter-rouge">git restore</code>, come to mind.</p>
+
+<h2>Merge and conflict</h2>
+
+<p>Because some of our work requires development, for the purpose of supporting
+research, on top of a very active project (LLVM), we benefit from keeping our
+downstream changes as close as possible to the upstream project for relevancy
+and ease of maintenance.</p>
+
+<p>Due to the high level of churn (intensified recently by AI tools), we often run
+into conflicts that require work going beyond “this is in another file” or
+“this function has changed its name”. Also, because of the nature of our work,
+some of those conflicts are not found in specific places but are scattered
+several places in the codebase, sometimes with different colleagues of mine
+being the local experts on each change.</p>
+
+<p>This naturally leads to a collaborative approach when solving these conflicts
+as part of a merge, rather than trying to have a single person centralize that
+work. In fairness, centralizing that merging work has the upside that this
+person now has an excuse to learn or at least gain a wider, maybe not deeper,
+familiarity with the large codebase. But this side effect does not compensate
+for the huge effort involved and may require interacting with the local experts
+anyway.</p>
+
+<p>The collaborative approach seems the most reasonable but, in <code class="language-plaintext highlighter-rouge">git</code>, comes with
+an interesting issue: conflicting states cannot be represented in the <code class="language-plaintext highlighter-rouge">git</code>
+model beyond a transient state of the workspace.</p>
+
+<p>This led us to commit the conflicts to a temporary branch and then constantly
+<code class="language-plaintext highlighter-rouge">grep</code> for conflict markers until we had fixed all of them. Of course, this
+does not include the regular work of making the codebase buildable again and
+tests running correctly (which are issues independent of the presence of
+conflicts) and are part of any merge, conflicting or not.</p>
+
+<h1>Jujutsu</h1>
+
+<p>After reading a few tutorials, my colleague and I attempted to do at least one
+merge using <code class="language-plaintext highlighter-rouge">jj</code>.</p>
+
+<p><code class="language-plaintext highlighter-rouge">jj</code> is relatively new and is evolving quickly, but it has the advantage that
+it can operate on top of a regular <code class="language-plaintext highlighter-rouge">git</code> repository. This is valuable because
+it allows the rest of the team to keep using <code class="language-plaintext highlighter-rouge">git</code> if they prefer (inertia is
+a thing, and our brain “plasticity” stiffens with the years).</p>
+
+<h2>Small differences</h2>
+
+<p><code class="language-plaintext highlighter-rouge">jj</code> changes the way you work, and if you want to see it as “git with
+different commands,” you’ll get a bit disappointed.</p>
+
+<p>While <code class="language-plaintext highlighter-rouge">jj</code> allows you to work in a similar way to <code class="language-plaintext highlighter-rouge">git</code>, at least at the
+surface, it really wants you to work in a slightly different way. My suggestion
+is that, in the same way we embraced <code class="language-plaintext highlighter-rouge">git</code>’s index and staging before a commit,
+we have to embrace <code class="language-plaintext highlighter-rouge">jj</code>’s view of “your current commit is always up to date”.
+And <code class="language-plaintext highlighter-rouge">jj</code> can do this because it has a very powerful <code class="language-plaintext highlighter-rouge">jj undo</code> (and <code class="language-plaintext highlighter-rouge">jj
+operation log</code>) command that allows fixing almost all blunders.</p>
+
+<p>So, similarly to <code class="language-plaintext highlighter-rouge">git</code>, where it is hard to lose work (albeit it may be
+difficult, sometimes, to undo your mistakes and one may need to resort to <code class="language-plaintext highlighter-rouge">git
+reflog</code>), <code class="language-plaintext highlighter-rouge">jj</code> provides enough safety nets that tolerate common mistakes.</p>
+
+<p>Similar to <code class="language-plaintext highlighter-rouge">git</code>, too, <code class="language-plaintext highlighter-rouge">jj</code> enables different workflows and approaches to carry
+out work. Like in <code class="language-plaintext highlighter-rouge">git</code>, you’re provided with primitives that can be combined
+to enable and build effective development workflows.</p>
+
+<h1>The merge experience</h1>
+
+<p>One nice thing about merging is that <code class="language-plaintext highlighter-rouge">jj</code> knows exactly all the files that
+conflict.</p>
+
+<p>We lost that information in <code class="language-plaintext highlighter-rouge">git</code> by the second we committed the conflict.
+Granted, the initial list appears in the merge commit message. But then it is
+gone.</p>
+
+<p>With <code class="language-plaintext highlighter-rouge">jj</code>, this list is kept up to date as we iteratively (e.g., component by
+component) fix the conflicts in successive commits.</p>
+
+<h2>One caveat</h2>
+
+<p>In fact, <code class="language-plaintext highlighter-rouge">jj</code> does not want you to <code class="language-plaintext highlighter-rouge">jj git push</code> conflicting changes. So you
+need to explicitly allow it to do so. I think, as a default, this is a sensible
+choice; you rarely want this to happen. Our collaborative merges are kind of
+unusual in that sense.</p>
+
+<p>However, because <code class="language-plaintext highlighter-rouge">git</code> by itself can’t represent conflicting states, <code class="language-plaintext highlighter-rouge">jj</code> has
+to keep that metadata as <code class="language-plaintext highlighter-rouge">git</code> objects (in a way that makes them garbage
+collection resistant). This means that all the other collaborators participating
+in the merge (or willing to do so) will have to use <code class="language-plaintext highlighter-rouge">jj</code> as well. If they don’t,
+they won’t see the conflict markers as they are not in the files themselves.</p>
+
+<p>Another caveat is that <code class="language-plaintext highlighter-rouge">jj</code> relies on <code class="language-plaintext highlighter-rouge">git</code>, so you will need to have a
+relatively recent version of <code class="language-plaintext highlighter-rouge">git</code>. We were lucky that the host we use runs
+Ubuntu and the <code class="language-plaintext highlighter-rouge">git</code> project provides a PPA.</p>
+
+<h2>Conflict markers</h2>
+
+<p>Conflict markers, as <a href="https://docs.jj-vcs.dev/latest/conflicts/#conflict-markers">shown by <code class="language-plaintext highlighter-rouge">jj</code></a>,
+are also different, but (anecdotally) they do not seem harder to understand
+than <code class="language-plaintext highlighter-rouge">git</code>’s (we use <code class="language-plaintext highlighter-rouge">diff3</code> style on <code class="language-plaintext highlighter-rouge">git</code>).</p>
+
+<h2>Some other gotchas for git veterans</h2>
+
+<p>There is no <code class="language-plaintext highlighter-rouge">jj git pull</code>, so <code class="language-plaintext highlighter-rouge">jj git fetch</code> will leave you where you are. This
+means you need to move to the bookmark with <code class="language-plaintext highlighter-rouge">jj new</code> or, if you had commits on
+top of the earlier changes, <code class="language-plaintext highlighter-rouge">jj rebase</code> them onto the bookmark.</p>
+
+<p>Bookmarks, moveable labels given to changes that <code class="language-plaintext highlighter-rouge">jj</code> maps to <code class="language-plaintext highlighter-rouge">git</code> branches,
+do not advance automatically as you commit. This may seem surprising at first,
+but I think it is coherent with <code class="language-plaintext highlighter-rouge">jj</code>’s philosophy of letting you build and
+restructure changes locally. I guess it becomes hard to know what to do with
+the label after an update of the whole tree of commits.</p>
+
+<p><code class="language-plaintext highlighter-rouge">jj bookmark advance</code> makes it not a big deal, beyond the possible loss of
+productivity caused by “remember to do X before you do Y” (where X is <code class="language-plaintext highlighter-rouge">jj
+bookmark advance</code> and Y is <code class="language-plaintext highlighter-rouge">jj git push -b &lt;bookmark&gt;</code>).</p>
+
+<p>Another issue is that it may be easy, by accident, to edit a file without having
+run <code class="language-plaintext highlighter-rouge">jj new</code> (or <code class="language-plaintext highlighter-rouge">jj commit</code>). <code class="language-plaintext highlighter-rouge">jj split</code> can be useful here.</p>
+
+<p>Finally, because everything is automatically committed, temporary or leftover
+files should not be stored in the source directory. That said, <code class="language-plaintext highlighter-rouge">jj status</code> will
+still show them as <code class="language-plaintext highlighter-rouge">A</code> (for added) so you can quickly spot them. A common
+practice seems to be defining a temporary directory that is explicitly not
+tracked. My common issue was that some tools create outputs in the same
+directory as the input files. When those are tests, you end up with a new
+unexpected file in the tests directory (e.g., LLVM’s <code class="language-plaintext highlighter-rouge">llc</code> will generate an
+assembly file in the same folder as the input file if you forget to output it
+to, say, <code class="language-plaintext highlighter-rouge">/dev/null</code> or the standard output).</p>
+
+<h1>Conclusions</h1>
+
+<p>All in all, I think this experiment went smoother than I expected, and perhaps
+the biggest hurdle at the moment is that conflict information is only available
+if you use <code class="language-plaintext highlighter-rouge">jj</code>.</p>
+
+  </div>
+
+</article>
+
+<div class="pagination">
+
+  <a class="previous" href="/2026/06/06/compute-vlast-part-3/">&laquo; The last bit – Part 3</a>
+
+
+</div>
+
+
+
+      </div>
+    </main>
+
+    <footer class="site-footer">
+
+  <div class="wrapper">
+
+    <p>
+      
+
+Powered by <a href="https://jekyllrb.com">Jekyll</a>. Theme based on <a href="https://github.com/yous/whiteglass">whiteglass</a>
+<br>
+Subscribe via <a href="https://thinkingeek.com/feed.xml">RSS</a>
+
+    </p>
+
+  </div>
+
+</footer>
+
+
+  </body>
+
+</html>
